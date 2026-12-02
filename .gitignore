@@ -1,5 +1,6 @@
 dist/
 src/generated/
+__pycache__/
 .astro/
 node_modules/
 npm-debug.log*
