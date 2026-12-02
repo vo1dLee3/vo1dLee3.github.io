@@ -1,0 +1,90 @@
+# Content and the other subset inputs do not deploy on their own.
+# This workflow re-subsets, pushes a font commit only when glyphs changed,
+# then calls Deploy to GitHub Pages. A GITHUB_TOKEN push does not start
+# that workflow by itself, so the call is what publishes the new glyphs.
+# The font commit is pushed with GITHUB_TOKEN, which does not start workflows,
+# so this does not call itself again.
+
+name: Subset fonts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/content/blog/**"
+      - "src/utils/date.ts"
+      - "src/**/*.astro"
+      - "src/**/*.css"
+      - "fonts/TsangerJinKai02-W04.ttf"
+      - "fonts/vt323-latin.woff2"
+      - "scripts/subset-fonts.py"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: subset-fonts
+  cancel-in-progress: false
+
+jobs:
+  subset:
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.commit.outputs.ref }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Use the latest main
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
+
+      - name: Install font sources
+        run: npm ci
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned fonttools
+        run: python -m pip install "fonttools==4.60.1" "brotli==1.1.0"
+
+      - name: Re-subset
+        run: python scripts/subset-fonts.py
+
+      - name: Commit font changes
+        id: commit
+        run: |
+          set -euo pipefail
+          git add public/fonts src/styles/fonts.css
+          if git diff --cached --quiet; then
+            echo "No new characters. Leaving fonts unchanged."
+            echo "ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "fonts: re-subset for new characters"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
+          echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: subset
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.subset.outputs.ref }}

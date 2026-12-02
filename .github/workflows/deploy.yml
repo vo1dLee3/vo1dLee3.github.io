@@ -1,9 +1,27 @@
+# Direct pushes deploy immediately, except the paths Subset fonts owns.
+# Those wait for the subset job, which calls this workflow with the commit
+# that contains the new glyphs. Calling it does not start another subset.
+
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "src/content/blog/**"
+      - "src/utils/date.ts"
+      - "src/**/*.astro"
+      - "src/**/*.css"
+      - "fonts/TsangerJinKai02-W04.ttf"
+      - "fonts/vt323-latin.woff2"
+      - "scripts/subset-fonts.py"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build. The subset workflow passes the font commit.
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,11 +33,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      proceed: ${{ steps.check.outputs.proceed }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'push'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Skip when the subset workflow will deploy
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "push" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BEFORE" "$AFTER")
+          printf '%s\n' "$files"
+          if printf '%s\n' "$files" | grep -Eq '^(src/content/blog/|src/utils/date\.ts$|src/.+\.astro$|src/.+\.css$|fonts/TsangerJinKai02-W04\.ttf$|fonts/vt323-latin\.woff2$|scripts/subset-fonts\.py$)'; then
+            echo "Subset workflow owns this deploy."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: gate
+    if: needs.gate.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_call' && inputs.ref || github.sha }}
+
       - name: Install, build, and upload site
         uses: withastro/action@v6
         with:
@@ -28,6 +87,7 @@ jobs:
 
   deploy:
     needs: build
+    if: needs.build.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

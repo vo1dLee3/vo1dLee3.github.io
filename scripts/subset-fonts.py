@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Subset the self-hosted webfonts. Run this by hand. It is not part of the Astro build.
+"""Subset the self-hosted webfonts. This is not part of the Astro build.
+
+Pushes to main that change src/content/blog run this through
+.github/workflows/fonts.yml, which commits the result and then deploys.
+Run it by hand for the other cases below:
 
     python3 scripts/subset-fonts.py
 
