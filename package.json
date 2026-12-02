@@ -5,7 +5,6 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "astro dev",
-    "prebuild": "node scripts/subset-cjk.mjs",
     "build": "astro build",
     "preview": "astro preview"
   },
@@ -20,9 +19,5 @@
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0"
-  },
-  "devDependencies": {
-    "fontkit": "^3.0.0",
-    "subset-font": "^2.9.0"
   }
 }

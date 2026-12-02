@@ -1,16 +1,16 @@
 ---
 import 'katex/dist/katex.min.css';
 import '../styles/fonts.css';
-import '../generated/cjk.css';
 import '../styles/global.css';
 
 interface Props {
   title?: string;
   description?: string;
   home?: boolean;
+  post?: boolean;
 }
 
-const { title, description = 'vo1dLee3', home = false } = Astro.props;
+const { title, description = 'vo1dLee3', home = false, post = false } = Astro.props;
 const introScript = `(function () {
   function skip() { document.documentElement.classList.add("intro-seen"); }
   function navType() {
@@ -46,6 +46,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#000" />
+    <link rel="preload" href="/fonts/charter-regular-core.woff2" as="font" type="font/woff2" crossorigin />
+    {home && <link rel="preload" href="/fonts/vt323-core.woff2" as="font" type="font/woff2" crossorigin />}
+    {post && <link rel="preload" href="/fonts/charter-italic-core.woff2" as="font" type="font/woff2" crossorigin />}
+    {post && <link rel="preload" href="/fonts/jetbrains-mono-regular-core.woff2" as="font" type="font/woff2" crossorigin />}
     {home && <script is:inline set:html={introScript} />}
   </head>
   <body>
