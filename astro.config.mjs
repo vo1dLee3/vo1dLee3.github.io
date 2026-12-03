@@ -21,7 +21,7 @@ export default defineConfig({
       rehypePlugins: [rehypeKatex],
     }),
     shikiConfig: {
-      theme: 'github-dark',
+      theme: 'ayu-dark',
     },
   },
   integrations: [sitemap()],
