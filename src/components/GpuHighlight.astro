@@ -1,0 +1,74 @@
+<script>
+  const types = new Set([
+    'plain',
+    'comment',
+    'string',
+    'number',
+    'keyword',
+    'type',
+    'function',
+    'constant',
+    'operator',
+  ]);
+
+  function piece(type: string, text: string) {
+    const span = document.createElement('span');
+    span.className = types.has(type) ? `gl-${type}` : 'gl-plain';
+    span.textContent = text;
+    return span;
+  }
+
+  function paint(
+    code: HTMLElement,
+    text: string,
+    spans: { type: string; start: number; end: number }[],
+  ) {
+    const frag = document.createDocumentFragment();
+    let cursor = 0;
+    for (const span of spans) {
+      const start = Math.max(cursor, Math.min(text.length, span.start));
+      const end = Math.max(start, Math.min(text.length, span.end));
+      if (start > cursor) frag.append(piece('plain', text.slice(cursor, start)));
+      if (end > start) frag.append(piece(span.type, text.slice(start, end)));
+      cursor = end;
+    }
+    if (cursor < text.length) frag.append(piece('plain', text.slice(cursor)));
+    code.replaceChildren(frag);
+  }
+
+  async function run() {
+    const blocks = [...document.querySelectorAll<HTMLElement>('.prose pre > code')];
+    if (blocks.length === 0) return;
+    if (!navigator.gpu) {
+      console.debug('gpu-lexer: WebGPU unavailable');
+      return;
+    }
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) {
+        console.debug('gpu-lexer: WebGPU unavailable');
+        return;
+      }
+    } catch (error) {
+      console.debug('gpu-lexer: WebGPU unavailable', error);
+      return;
+    }
+    try {
+      const { parse } = await import('gpu-lexer');
+      for (const code of blocks) {
+        const text = code.textContent ?? '';
+        if (!text) continue;
+        try {
+          paint(code, text, await parse(text));
+        } catch (error) {
+          console.debug('gpu-lexer: parse failed', error);
+        }
+      }
+    } catch (error) {
+      console.debug('gpu-lexer: failed to load', error);
+    }
+  }
+
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', () => void run(), { once: true });
+</script>

@@ -658,6 +658,8 @@ article,
   border-radius: 3px;
   line-height: 1.65;
   font-size: 0.86rem;
+  background: #0d1017;
+  color: #bfbdb6;
 }
 
 .prose pre code {
@@ -667,7 +669,19 @@ article,
   background: transparent;
   padding: 0;
   border-radius: 0;
+  color: inherit;
 }
+
+/* Ayu Dark token colors from Shiki's ayu-dark theme. Color only, so highlighting does not move the text. */
+.prose pre .gl-plain { color: #bfbdb6; }
+.prose pre .gl-comment { color: #5a6673; }
+.prose pre .gl-string { color: #aad94c; }
+.prose pre .gl-number,
+.prose pre .gl-constant { color: #d2a6ff; }
+.prose pre .gl-keyword { color: #ff8f40; }
+.prose pre .gl-type { color: #59c2ff; }
+.prose pre .gl-function { color: #ffb454; }
+.prose pre .gl-operator { color: #f29668; }
 
 .prose table {
   display: block;

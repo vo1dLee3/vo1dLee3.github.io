@@ -20,9 +20,7 @@ export default defineConfig({
       remarkPlugins: [remarkBreaks, remarkGfm, remarkMath, remarkObsidian],
       rehypePlugins: [rehypeKatex],
     }),
-    shikiConfig: {
-      theme: 'ayu-dark',
-    },
+    syntaxHighlight: false,
   },
   integrations: [sitemap()],
 });
