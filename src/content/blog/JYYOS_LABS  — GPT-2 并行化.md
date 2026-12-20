@@ -1,6 +1,6 @@
 ---
 title: "JYYOS_LABS  — GPT-2 并行化"
-date: "2026-12-20T20:55:27+08:00"
+date: "2026-12-20T20:56:43+08:00"
 ---
 GPT-2是一个基于 `Transformer` 架构的小参数模型，我们先[下载](https://box.nju.edu.cn/f/ca18466ad6054f2d85c3/)GPT-2 的模型权重数据文件，编译训练框架 `gpt.c`生成可执行文件，运行时将 `gpt2_124M.bin` 读进内存做相应的训练计算，这样我们就训练出了一个能 “预测下一个 token”的小模型。[实验要求](https://jyywiki.cn/OS/2024/labs/M3.md) 我们优化推理过程，找出其中最耗时的函数（算子），利用多处理器将其并行化，以提高性能。
 
@@ -10,7 +10,7 @@ transformer是典型的 `decoder only` 结构，一个 `token` 经过预处理�
 - 自注意力层中，`masked` 指的是模型会保留对当前位置之前 token 的理解，而不会偷看后面输入序列的 token，而 `self-attention`，是通过 `query` `key` `value` 三个向量的计算，得到自注意力输出的。
 - 随机采样，将概率排在 0 ~ 1 的数轴上，投一个 0 ~ 1 之间的随机数coin，看coin落在哪一块上，此实验中coin定死了，所以此实验的每次输入相同，输出也会相同。 
 我没有 llm 相关的知识储备，甚至线性代数都没有系统学过，在这里写太多显然是不负责的，所以推荐阅读[The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/)
-回到实验代码，GPT-2的推理过程也遵循着此架构，`main` 函数中，`gpt2_forward` 作为入口函数，经过 `encoder` 预处理，L层（每层都是一系列算子）的向前传播后，最后 `softmax` 得到词表概率分布（probs),选择其中第 t 个，做概率采样（sample——mult）后就得到了`next_token`。算子中大多是向量，矩阵，方差等数学计算~~~我线代都没学过的别问我~~~。
+回到实验代码，GPT-2的推理过程也遵循着此架构，`main` 函数中，`gpt2_forward` 作为入口函数，经过 `encoder` 预处理，L层（每层都是一系列算子）的向前传播后，最后 `softmax` 得到词表概率分布（probs),选择其中第 t 个，做概率采样（sample_mult）后就得到了`next_token`。算子中大多是向量，矩阵，方差等数学计算~~我线代都没学过的别问我~~。
 ![1006](./attachments/assets/file-20261220175552105.png)
 
 ## 计算时间找到高耗时算子
