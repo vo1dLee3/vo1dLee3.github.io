@@ -1,6 +1,6 @@
 ---
-title: "JYYOS_Labs_gpt.c --将GPT-2 并行化"
-date: "2026-12-20T20:46:34+08:00"
+title: "JYYOS_LABS  — GPT-2 并行化"
+date: "2026-12-20T20:55:27+08:00"
 ---
 GPT-2是一个基于 `Transformer` 架构的小参数模型，我们先[下载](https://box.nju.edu.cn/f/ca18466ad6054f2d85c3/)GPT-2 的模型权重数据文件，编译训练框架 `gpt.c`生成可执行文件，运行时将 `gpt2_124M.bin` 读进内存做相应的训练计算，这样我们就训练出了一个能 “预测下一个 token”的小模型。[实验要求](https://jyywiki.cn/OS/2024/labs/M3.md) 我们优化推理过程，找出其中最耗时的函数（算子），利用多处理器将其并行化，以提高性能。
 
